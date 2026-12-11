@@ -183,8 +183,9 @@
   @media (max-width:820px){
     .flyzone{height:auto}
     .flypin{position:static;height:auto;padding:0}
-    .flyer,.trailbox,.currency{display:none}
-    .dollar{width:104px;height:104px;right:-8px;top:8px;opacity:.45}
+    .plane svg{transform:scale(.72)}
+    .doodle{max-width:12vw;max-height:12vw;opacity:.17}
+    .arc{stroke-width:2.3}
   }
   @media (prefers-reduced-motion:reduce){
     .flyer,.trailbox,.currency{display:none} .flyzone{height:auto} .flypin{position:static;height:auto}
@@ -559,7 +560,8 @@
   const tabs = [...document.querySelectorAll('.ctab')];
   const zone = document.querySelector('.flyzone');
   const pin = zone.firstElementChild;
-  const quiet = matchMedia('(max-width:820px), (prefers-reduced-motion:reduce)');
+  const quiet = matchMedia('(prefers-reduced-motion:reduce)');
+  const compact = matchMedia('(max-width:820px)');
   const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
   const ns = 'http://www.w3.org/2000/svg';
   const svgPath = d => {
@@ -570,7 +572,7 @@
   const dashes = Array.from({length: 10}, () => svgPath(''));
   trail.replaceChildren(...dashes);
   dashes.forEach(path => path.classList.add('arc'));
-  let start, step, end, maxScroll, sections, position, goal, direction, turn;
+  let start, step, end, maxScroll, sections, position, goal, direction, turn, lapsCount;
   let history, flown, lastPoint, lastTime, request, currencyDistance;
 
   function layout() {
@@ -578,12 +580,13 @@
     request = 0;
     const w = innerWidth, h = innerHeight;
     start = zone.getBoundingClientRect().top + scrollY;
-    step = Math.max(1, (zone.offsetHeight - pin.offsetHeight) / tabs.length);
-    end = start + step * tabs.length;
+    lapsCount = compact.matches ? 1 : tabs.length;
+    step = compact.matches ? Math.max(1,zone.offsetHeight) : Math.max(1,(zone.offsetHeight-pin.offsetHeight)/lapsCount);
+    end = start + step * lapsCount;
     maxScroll = document.documentElement.scrollHeight - h;
-    const left = .085*w, mid = .5*h, rx = .415*w, ry = .29*h;
+    const left = compact.matches ? 16 : .085*w, mid = .5*h, rx = w/2-left, ry = (compact.matches ? .16 : .29)*h;
     const origin = `M ${left} ${mid}`;
-    const approach = `M ${.68*w} -24 C ${.94*w} ${.4*h} ${left} ${.05*h} ${left} ${mid}`;
+    const approach = compact.matches ? `M ${.90*w} 28 C ${.98*w} ${.28*h} ${left} ${.24*h} ${left} ${mid}` : `M ${.68*w} -24 C ${.94*w} ${.4*h} ${left} ${.05*h} ${left} ${mid}`;
     const loop = `${origin} a ${rx} ${ry} 0 1 0 ${2*rx} 0 a ${rx} ${ry} 0 1 0 ${-2*rx} 0`;
     const currencyPass = `${origin} C ${left} ${.93*h} ${.48*w} ${.73*h} ${.64*w} ${.53*h} S ${.86*w} ${.32*h} ${.94*w} ${.52*h}`;
     currencyDistance = svgPath(currencyPass).getTotalLength();
@@ -602,15 +605,15 @@
     const [head, loop, tail] = sections;
     if (y < start) return head.length * clamp(y / Math.max(1,start), 0, 1);
     if (y < end) return head.length + loop.length * (y-start)/step;
-    return head.length + tabs.length*loop.length + tail.length*clamp((y-end)/Math.max(1,maxScroll-end),0,1);
+    return head.length + lapsCount*loop.length + tail.length*clamp((y-end)/Math.max(1,maxScroll-end),0,1);
   }
 
   function point(distance) {
     const [head, loop, tail] = sections;
     if (distance < head.length) return head.path.getPointAtLength(distance);
     const local = distance-head.length;
-    if (local < loop.length*tabs.length) return loop.path.getPointAtLength(local % loop.length);
-    return tail.path.getPointAtLength(local-loop.length*tabs.length);
+    if (local < loop.length*lapsCount) return loop.path.getPointAtLength(local % loop.length);
+    return tail.path.getPointAtLength(local-loop.length*lapsCount);
   }
 
   function record(p) {
@@ -621,7 +624,7 @@
   }
 
   function render() {
-    const tailStart = sections[0].length + tabs.length*sections[1].length;
+    const tailStart = sections[0].length + lapsCount*sections[1].length;
     const progress = (position-tailStart)/currencyDistance;
     money.forEach((label,i) => {
       const shot=shots[i], t=clamp((progress-shot.center)/shot.span,-1,1);
@@ -662,7 +665,7 @@
     // All case laps share one ellipse. Skip whole pending laps at the same
     // point and heading instead of replaying them after a fast scroll.
     const first = sections[0].length, lap = sections[1].length;
-    const last = first + tabs.length*lap;
+    const last = first + lapsCount*lap;
     if (position >= first && position <= last) {
       const laps = Math.trunc((clamp(goal,first,last)-position)/lap);
       position += laps*lap;
@@ -697,20 +700,22 @@
     if (quiet.matches) return;
     const y=scrollY, progress=clamp(y/Math.max(1,maxScroll),0,1);
     layers.forEach((layer,i) => {
-      layer.style.transform=`translateY(${(0.5-progress)*innerHeight*[.08,.22,.46][i]}px)`;
+      const drift=compact.matches ? (.5-progress)*[.18,.43,.75][i]+Math.sin(y/innerHeight*.9)*[.015,.042,.085][i] : (.5-progress)*[.08,.22,.46][i];
+      layer.style.transform=`translateY(${drift*innerHeight}px)`;
     });
     const index=clamp(Math.floor((y-start)/step),0,tabs.length-1);
-    if (!tabs[index].classList.contains('is-on')) tabs[index].click();
+    if (!compact.matches && !tabs[index].classList.contains('is-on')) tabs[index].click();
     goal=distanceAt(y);
     if (!request) { lastTime=performance.now(); request=requestAnimationFrame(animate); }
   }
   tabs.forEach((tab,i) => tab.addEventListener('click',e => {
-    if (e.isTrusted && !quiet.matches) window.scrollTo({top:start+(i+.5)*step,behavior:'instant'});
+    if (e.isTrusted && !quiet.matches && !compact.matches) window.scrollTo({top:start+(i+.5)*step,behavior:'instant'});
   }));
   window.addEventListener('scroll',scrollUpdate,{passive:true});
   window.addEventListener('resize',layout);
   quiet.addEventListener('change',layout);
   layout();
+  new ResizeObserver(() => { if (compact.matches) layout(); }).observe(zone);
 })();
 </script></body>
 </html>
