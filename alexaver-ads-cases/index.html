@@ -591,7 +591,9 @@
     const left = compact.matches ? 16 : .085*w, mid = .5*h, rx = w/2-left, ry = (compact.matches ? .16 : .29)*h;
     const origin = `M ${left} ${mid}`;
     const photo = portrait.getBoundingClientRect();
-    const approach = `M ${photo.left+photo.width*.33} ${photo.bottom+scrollY-12} C ${photo.left+photo.width*.22} ${photo.bottom+scrollY+50} ${left} ${.14*h} ${left} ${mid}`;
+    const approach = compact.matches
+      ? `M ${photo.right-18} -32 C ${photo.right-18} ${.19*h} ${left} ${.23*h} ${left} ${mid}`
+      : `M ${photo.left+photo.width*.33} ${photo.bottom+scrollY-12} C ${photo.left+photo.width*.22} ${photo.bottom+scrollY+50} ${left} ${.14*h} ${left} ${mid}`;
     const loop = `${origin} a ${rx} ${ry} 0 1 0 ${2*rx} 0 a ${rx} ${ry} 0 1 0 ${-2*rx} 0`;
     const currencyPass = `${origin} C ${left} ${.93*h} ${.48*w} ${.73*h} ${.64*w} ${.53*h} S ${.86*w} ${.32*h} ${.94*w} ${.52*h}`;
     currencyDistance = svgPath(currencyPass).getTotalLength();
@@ -635,7 +637,12 @@
 
   function distanceAt(y) {
     const [head, loop, tail] = sections;
-    if (y < start) return head.length * clamp(y / Math.max(1,start), 0, 1);
+    if (y < start) {
+      const progress=clamp(y/Math.max(1,start),0,1);
+      // Enter on the first swipe, then ease towards the cases. A tall portrait
+      // must not delay the entrance until its bottom edge has been scrolled past.
+      return head.length*(compact.matches ? progress + .55*(1-progress)*(1-Math.exp(-Math.max(0,y)/95)) : progress);
+    }
     if (y < end) return head.length + loop.length * (y-start)/step;
     return head.length + lapsCount*loop.length + tail.length*clamp((y-end)/Math.max(1,maxScroll-end),0,1);
   }
