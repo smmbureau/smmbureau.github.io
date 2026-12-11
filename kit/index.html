@@ -72,6 +72,9 @@
   .ctab .f{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);grid-area:2/2}
   .ctab:hover .t,.ctab.is-on .t{color:var(--pink)}
   .cpanel{margin-top:0}
+  .ytcase .case-inner{grid-template-columns:minmax(0,1fr);gap:20px}
+  .ytcase .casemedia{max-width:none}
+  .ytcase .casebody{margin-top:4px}
   .cpanel[hidden]{display:none}
   .cases{margin-top:10px}
   .case{border-top:1px solid var(--line);padding:19px 0}
@@ -327,7 +330,7 @@
           </div>
         </div>
 
-        <div class="cpanel" data-panel="5" role="tabpanel" hidden>
+        <div class="cpanel ytcase" data-panel="5" role="tabpanel" hidden>
           <div class="case-inner">
             <div class="casemedia yt"><div class="frame"><iframe src="https://www.youtube-nocookie.com/embed/ALAJuLvS2TM" title="Кейс 06" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div></div>
             <div class="casebody">
@@ -341,7 +344,7 @@
           </div>
         </div>
 
-        <div class="cpanel" data-panel="6" role="tabpanel" hidden>
+        <div class="cpanel ytcase" data-panel="6" role="tabpanel" hidden>
           <div class="case-inner">
             <div class="casemedia yt"><div class="frame"><iframe src="https://www.youtube-nocookie.com/embed/MmMcCUF3qNI" title="Кейс 07" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div></div>
             <div class="casebody">
